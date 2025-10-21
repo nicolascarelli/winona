@@ -1,42 +1,27 @@
 import { Router } from "express";
-import { pool } from "../db";
-import bcrypt from "bcrypt";
-import jwt from "jsonwebtoken";
+import AuthController from "../controllers/auth";
+import AuthService from "../services/auth";
+import UserRepository from "../repository/user";
 
-const router = Router();
+// This is the dependency injection container / composition root
+const userRepository = new UserRepository();
+const authService = new AuthService(userRepository);
+const authController = new AuthController(authService);
 
-router.post("/register", async (req, res) => {
-  const { email, password } = req.body;
-  const hashed = await bcrypt.hash(password, 10);
+class AuthRouter {
+  public router: Router;
 
-  try {
-    await pool.query(
-      "INSERT INTO users (email, password) VALUES ($1, $2)",
-      [email, hashed]
-    );
-    res.status(201).json({ message: "User registered" });
-  } catch (err) {
-    res.status(400).json({ error: "User already exists" });
+  constructor(private controller: AuthController) {
+    this.router = Router();
+    this.initializeRoutes();
   }
-});
 
-router.post("/login", async (req, res) => {
-  const { email, password } = req.body;
-  const result = await pool.query("SELECT * FROM users WHERE email = $1", [
-    email,
-  ]);
-  const user = result.rows[0];
+  private initializeRoutes(): void {
+    this.router.post("/register", this.controller.register);
+    // this.router.post("/login", this.controller.login);
+  }
+}
 
-  if (!user) return res.status(401).json({ error: "Invalid credentials" });
-
-  const isValid = bcrypt.compare(password, user.password); 
-  if (!isValid) return res.status(401).json({ error: "Invalid credentials" });
-
-  const token = jwt.sign({ id: user.id }, process.env.JWT_SECERT!, {
-    expiresIn: "1h",
-  });
-
-  res.json({ token });
-});
-
-export default router;
+// Export an instance of the router
+const authRouter = new AuthRouter(authController);
+export default authRouter.router;
