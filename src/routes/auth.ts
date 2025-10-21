@@ -1,16 +1,9 @@
 import { Router } from "express";
 import AuthController from "../controllers/auth";
-import AuthService from "../services/auth";
-import UserRepository from "../repository/user";
 import { validationMiddleware } from '../middleware/validation';
 import { RegisterRequestDto } from "../dtos/register.request";
 import { LoginRequestDto } from "../dtos/login.request";
-import UserService from "../services/user";
-
-const userRepository = new UserRepository();
-const userService = new UserService(userRepository);
-const authService = new AuthService(userRepository, userService);
-const authController = new AuthController(authService);
+import { authController } from "../common/components-init";
 
 class AuthRouter {
   public router: Router;

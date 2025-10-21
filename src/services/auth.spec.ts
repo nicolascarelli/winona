@@ -1,20 +1,20 @@
 import bcrypt from "bcrypt";
 import jwt from "jsonwebtoken";
 import AuthService from "./auth";
-import UserService from "./user";
+import UserService from "./users";
 import { UserRepository } from "../interfaces/user.repository";
 import { BadRequestError } from "../common/errors/badRequest";
 import { UnauthorizedError } from "../common/errors/unauthorized";
 import { User } from "../models/user";
-import { LoginResponseDto } from "../dtos/login.response";
 
 jest.mock("bcrypt");
 jest.mock("jsonwebtoken");
-jest.mock("./user");
+jest.mock("./users");
 
 const mockUserRepository: jest.Mocked<UserRepository> = {
   create: jest.fn(),
   findByEmail: jest.fn(),
+    findById: jest.fn(),
 };
 
 const mockUserService: jest.Mocked<UserService> = new UserService(

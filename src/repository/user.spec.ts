@@ -8,81 +8,103 @@ jest.mock('../db', () => ({
   },
 }));
 
-const mockedPool = pool as jest.Mocked<typeof pool>;
+const mockedPoolQuery = pool.query as jest.Mock;
 
 describe('UserRepository', () => {
   let userRepository: UserRepository;
 
   beforeEach(() => {
-    mockedPool.query.mockClear();
+    jest.clearAllMocks();
     userRepository = new UserRepository();
   });
 
   describe('create', () => {
-    it('should execute the insert query with correct email and password', async () => {
-      const email = 'test@example.com';
-      const hashed = 'hashedpassword123';
-      mockedPool.query.mockResolvedValueOnce({ rows: [], rowCount: 1 });
+    const email = 'test@example.com';
+    const hashedPassword = 'hashedpassword';
 
-      await userRepository.create(email, hashed);
+    it('should call pool.query with correct SQL and parameters', async () => {
+      mockedPoolQuery.mockResolvedValueOnce(undefined);
+      await userRepository.create(email, hashedPassword);
 
-      expect(mockedPool.query).toHaveBeenCalledWith(
+      expect(mockedPoolQuery).toHaveBeenCalledWith(
         'INSERT INTO users (email, password) VALUES ($1, $2)',
-        [email, hashed]
+        [email, hashedPassword]
       );
     });
 
-    it('should throw an error if the database query fails', async () => {
-      const dbError = new Error('DB connection error');
-      mockedPool.query.mockRejectedValueOnce(dbError);
+    it('should throw an error if pool.query fails', async () => {
+      const dbError = new Error('Connection failed');
+      mockedPoolQuery.mockRejectedValueOnce(dbError);
 
-      await expect(userRepository.create('test@fail.com', 'pw')).rejects.toThrow(
+      await expect(userRepository.create(email, hashedPassword)).rejects.toThrow(
         `Database error: ${dbError.message}`
       );
     });
   });
 
   describe('findByEmail', () => {
-    it('should return a user object if a user is found', async () => {
-      const email = 'found@example.com';
-      const mockUser: User = {
-        id: '123-abc',
-        email,
-        password: 'hashedpassword',
-        created_at: new Date(),
-      };
-      mockedPool.query.mockResolvedValueOnce({ rows: [mockUser], rowCount: 1 });
+    const email = 'test@example.com';
 
-      const user = await userRepository.findByEmail(email);
+    it('should return a user when found', async () => {
+      const mockUser: User = { id: '1', email, password: 'pw', created_at: new Date() };
+      mockedPoolQuery.mockResolvedValueOnce({ rows: [mockUser] });
 
-      expect(mockedPool.query).toHaveBeenCalledWith(
+      const result = await userRepository.findByEmail(email);
+
+      expect(mockedPoolQuery).toHaveBeenCalledWith(
         'SELECT * FROM users WHERE email = $1',
         [email]
       );
-      expect(user).toEqual(mockUser);
+      expect(result).toEqual(mockUser);
     });
 
-    it('should return null if no user is found', async () => {
-      const email = 'notfound@example.com';
-      mockedPool.query.mockResolvedValueOnce({ rows: [], rowCount: 0 });
+    it('should return null when user is not found', async () => {
+      mockedPoolQuery.mockResolvedValueOnce({ rows: [] });
 
-      const user = await userRepository.findByEmail(email);
+      const result = await userRepository.findByEmail(email);
 
-      expect(mockedPool.query).toHaveBeenCalledWith(
-        'SELECT * FROM users WHERE email = $1',
-        [email]
-      );
-      expect(user).toBeNull();
+      expect(result).toBeNull();
     });
 
-
-
-    it('should throw an error if the database query fails', async () => {
-      const email = 'fail@example.com';
-      const dbError = new Error('DB query failed');
-      mockedPool.query.mockRejectedValueOnce(dbError);
+    it('should throw an error if pool.query fails', async () => {
+      const dbError = new Error('Query failed');
+      mockedPoolQuery.mockRejectedValueOnce(dbError);
 
       await expect(userRepository.findByEmail(email)).rejects.toThrow(
+        `Database error: ${dbError.message}`
+      );
+    });
+  });
+
+  describe('findById', () => {
+    const id = 'user-id-123';
+
+    it('should return a user when found', async () => {
+      const mockUser: User = { id, email: 'test@test.com', password: 'pw', created_at: new Date() };
+      mockedPoolQuery.mockResolvedValueOnce({ rows: [mockUser] });
+
+      const result = await userRepository.findById(id);
+
+      expect(mockedPoolQuery).toHaveBeenCalledWith(
+        'SELECT * FROM users WHERE id = $1',
+        [id]
+      );
+      expect(result).toEqual(mockUser);
+    });
+
+    it('should return null when user is not found', async () => {
+      mockedPoolQuery.mockResolvedValueOnce({ rows: [] });
+
+      const result = await userRepository.findById(id);
+
+      expect(result).toBeNull();
+    });
+
+    it('should throw an error if pool.query fails', async () => {
+      const dbError = new Error('Query failed');
+      mockedPoolQuery.mockRejectedValueOnce(dbError);
+
+      await expect(userRepository.findById(id)).rejects.toThrow(
         `Database error: ${dbError.message}`
       );
     });

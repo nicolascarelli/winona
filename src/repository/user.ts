@@ -29,4 +29,19 @@ export default class UserRepository implements UserRepositoryInterface {
             throw new Error("Database error: " + (err as Error).message);
         }
     }   
+
+    async findById(id: string): Promise<User | null> {
+        try {
+            const result = await pool.query(
+                "SELECT * FROM users WHERE id = $1",
+                [id]
+            );
+            if (result.rows.length === 0) {
+                return null;
+            }
+            return result.rows[0] as User;
+        } catch (err) {
+            throw new Error("Database error: " + (err as Error).message);
+        }
+    }
 }

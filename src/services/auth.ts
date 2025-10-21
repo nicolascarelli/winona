@@ -5,7 +5,7 @@ import AuthUseCases from "../interfaces/auth.useCases";
 import { BadRequestError } from "../common/errors/badRequest";
 import { UnauthorizedError } from "../common/errors/unauthorized";
 import { LoginResponseDto } from "../dtos/login.response";
-import UserService from "./user";
+import UserService from "./users";
 import { EXPIRES_IN } from "../common/settings";
 
 export default class AuthService implements AuthUseCases {
